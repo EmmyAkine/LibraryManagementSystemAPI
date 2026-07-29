@@ -1,13 +1,16 @@
 using LibraryManagementSystemAPI.Data;
+using LibraryManagementSystemAPI.Services;
+using LibraryManagementSystemAPI.Services.Interface;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
 using System.Text;
 
 namespace LibraryManagementSystemAPI {
     public class Program {
-        public static void Main(string[] args) {
+        public static async Task Main(string[] args) {
             var builder = WebApplication.CreateBuilder(args);
 
             //register DB
@@ -37,13 +40,33 @@ namespace LibraryManagementSystemAPI {
 
             builder.Services.AddAuthorization();
 
-
+            builder.Services.AddScoped<IAuthServices, AuthServcices>();
+            builder.Services.AddScoped<IBookServices, BookServices>();
 
             // Add services to the container.
             builder.Services.AddControllers();
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
             builder.Services.AddOpenApi();
-            builder.Services.AddSwaggerGen();
+            builder.Services.AddSwaggerGen(options => {
+                options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme {
+                    Name = "Authorization",
+                    Type = SecuritySchemeType.Http,
+                    Scheme = "Bearer",
+                    BearerFormat = "JWT",
+                    In = ParameterLocation.Header,
+                    Description = "Enter your JWT token to authorize."
+
+                });
+                options.AddSecurityRequirement((doc) => new OpenApiSecurityRequirement {
+                    [new OpenApiSecuritySchemeReference("Bearer", doc)] = []
+                });
+            });
+
+
+            builder.Services.AddRouting(options => {
+                options.LowercaseUrls = true;
+            });
+
 
             var app = builder.Build();
 
@@ -61,7 +84,21 @@ namespace LibraryManagementSystemAPI {
 
             app.MapControllers();
 
+            using (var scope = app.Services.CreateScope()) {
+                var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+                await SeedRoles(roleManager);
+            }
+
             app.Run();
+        }
+
+        private static async Task SeedRoles(RoleManager<IdentityRole> roleManager) {
+            if (!await roleManager.RoleExistsAsync("Admin")) {
+                await roleManager.CreateAsync(new IdentityRole("Admin"));
+            }
+            if (!await roleManager.RoleExistsAsync("User")) {
+                await roleManager.CreateAsync(new IdentityRole("User"));
+            }
         }
     }
 }

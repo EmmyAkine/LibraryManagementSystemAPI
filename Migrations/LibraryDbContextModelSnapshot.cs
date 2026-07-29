@@ -41,6 +41,9 @@ namespace LibraryManagementSystemAPI.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int>("TimesBorrowed")
+                        .HasColumnType("int");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -48,6 +51,53 @@ namespace LibraryManagementSystemAPI.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Books");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Author = "Andrew Hunt, David Thomas",
+                            CopiesAvailable = 4,
+                            ISBN = "9780135957059",
+                            TimesBorrowed = 5,
+                            Title = "The Pragmatic Programmer"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Author = "Erich Gamma, Richard Helm, Ralph Johnson, John Vlissides",
+                            CopiesAvailable = 5,
+                            ISBN = "9780201633610",
+                            TimesBorrowed = 2,
+                            Title = "Design Patterns"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Author = "Martin Fowler",
+                            CopiesAvailable = 2,
+                            ISBN = "9780134757599",
+                            TimesBorrowed = 0,
+                            Title = "Refactoring"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Author = "Eric Evans",
+                            CopiesAvailable = 3,
+                            ISBN = "9780321125217",
+                            TimesBorrowed = 6,
+                            Title = "Domain-Driven Design"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Author = "Eric Freeman, Elisabeth Robson",
+                            CopiesAvailable = 6,
+                            ISBN = "9781492078005",
+                            TimesBorrowed = 1,
+                            Title = "Head First Design Patterns"
+                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
