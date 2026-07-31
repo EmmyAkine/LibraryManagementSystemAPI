@@ -1,4 +1,6 @@
 using LibraryManagementSystemAPI.Data;
+using LibraryManagementSystemAPI.Repositories;
+using LibraryManagementSystemAPI.Repositories.Interface;
 using LibraryManagementSystemAPI.Services;
 using LibraryManagementSystemAPI.Services.Interface;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -42,6 +44,7 @@ namespace LibraryManagementSystemAPI {
 
             builder.Services.AddScoped<IAuthServices, AuthServcices>();
             builder.Services.AddScoped<IBookServices, BookServices>();
+            builder.Services.AddScoped<IBookRepository, BookRepository>();
 
             // Add services to the container.
             builder.Services.AddControllers();
