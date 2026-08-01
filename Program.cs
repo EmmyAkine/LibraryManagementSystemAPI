@@ -15,11 +15,16 @@ namespace LibraryManagementSystemAPI {
         public static async Task Main(string[] args) {
             var builder = WebApplication.CreateBuilder(args);
 
-            var cs = builder.Configuration.GetConnectionString("DefaultConnection");
-
             //register DB
             builder.Services.AddDbContext<LibraryDbContext>(options =>
-                options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"))
+                options.UseSqlServer(builder.Configuration.GetConnectionString(
+                    "DefaultConnection"), sqlOptions => {
+                    sqlOptions.EnableRetryOnFailure(
+                        maxRetryCount: 5,
+                        maxRetryDelay: TimeSpan.FromSeconds(30),
+                        errorNumbersToAdd: null);
+                    }
+                )
             );
 
             //register ID
@@ -44,7 +49,7 @@ namespace LibraryManagementSystemAPI {
 
             builder.Services.AddAuthorization();
 
-            builder.Services.AddScoped<IAuthServices, AuthServcices>();
+            builder.Services.AddScoped<IAuthServices, AuthServices>();
             builder.Services.AddScoped<IBookServices, BookServices>();
             builder.Services.AddScoped<IBookRepository, BookRepository>();
 
@@ -88,22 +93,33 @@ namespace LibraryManagementSystemAPI {
 
             app.MapControllers();
 
-            app.Logger.LogInformation("DB Connection: {Connection}", cs);
-
             using (var scope = app.Services.CreateScope()) {
                 var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
-                //await SeedRoles(roleManager);
+                await SeedRoles(roleManager, app);
             }
 
             app.Run();
         }
 
-        private static async Task SeedRoles(RoleManager<IdentityRole> roleManager) {
-            if (!await roleManager.RoleExistsAsync("Admin")) {
-                await roleManager.CreateAsync(new IdentityRole("Admin"));
+        private static async Task SeedRoles(RoleManager<IdentityRole> roleManager, WebApplication app) {
+            try {
+                if (!await roleManager.RoleExistsAsync("Admin")) {
+                    var result = await roleManager.CreateAsync(new IdentityRole("Admin"));
+                    if (!result.Succeeded) {
+                        app.Logger.LogError("Failed to create 'Admin' role: {Errors}",
+                            string.Join(", ", result.Errors.Select(e => e.Description)));
+                    }
+                }
+                if (!await roleManager.RoleExistsAsync("User")) {
+                    var result = await roleManager.CreateAsync(new IdentityRole("User"));
+                    if (!result.Succeeded) {
+                        app.Logger.LogError("Failed to create 'Admin' role: {Errors}",
+                            string.Join(", ", result.Errors.Select(e => e.Description)));
+                    }
+                }
             }
-            if (!await roleManager.RoleExistsAsync("User")) {
-                await roleManager.CreateAsync(new IdentityRole("User"));
+            catch (Exception ex) {
+                app.Logger.LogError(ex, "An exception occurred while seeding Identity roles.");
             }
         }
     }

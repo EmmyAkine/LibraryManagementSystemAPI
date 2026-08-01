@@ -7,13 +7,15 @@ using System.Security.Claims;
 using System.Text;
 
 namespace LibraryManagementSystemAPI.Services {
-    public class AuthServcices : IAuthServices {
+    public class AuthServices : IAuthServices {
         private readonly UserManager<IdentityUser> _userManager;
         private readonly IConfiguration _config;
+        private readonly ILogger<AuthServices> _logger;
 
-        public AuthServcices(UserManager<IdentityUser> userManager, IConfiguration config) {
+        public AuthServices(UserManager<IdentityUser> userManager, IConfiguration config, ILogger<AuthServices> logger) {
             _userManager = userManager;
             _config = config;
+            _logger = logger;
         }
 
         public async Task<Result> LoginAsync(LoginDto dto) {
@@ -44,20 +46,31 @@ namespace LibraryManagementSystemAPI.Services {
 
         public async Task<Result> RegisterAsync(RegisterDto dto) {
             var user = new IdentityUser { UserName = dto.Username, Email = dto.Email };
-            var identityResult = await _userManager.CreateAsync(user, dto.Password);
+
+            IdentityResult identityResult;
+            try {
+                identityResult = await _userManager.CreateAsync(user, dto.Password);
+            }
+            catch (Exception ex) {
+                _logger.LogError(ex, "Cannot register user, CreateAsync failed for {Username}", dto.Username);
+                return Result.Failure(ErrorType.Internal, errorMsg: "User registration failed while creating user");
+            }
 
             if (!identityResult.Succeeded) {
                 return Result.Failure(ErrorType.BadRequest, details: identityResult.Errors);
             }
-
-            var roleResult = await _userManager.AddToRoleAsync(user, "User");
-            if (!roleResult.Succeeded) {
-                // Roll back the user creation if role assignment fails
-                await _userManager.DeleteAsync(user);
-                return Result.Failure(ErrorType.Internal, errorMsg: "User registration failed while assigning role");
+            try {
+                var roleResult = await _userManager.AddToRoleAsync(user, "User");
+                if (roleResult.Succeeded) {
+                    return Result.Success("User registered.");
+                }
             }
+            catch (Exception ex){
+                _logger.LogError(ex, "Cannot register user because Role assignment failed for {UserId}", user.Id);
+            }
+            await _userManager.DeleteAsync(user);
+            return Result.Failure(ErrorType.Internal, errorMsg: "User registration failed while assigning role");
 
-            return Result.Success("User registered.");
         }
     }
 
