@@ -15,6 +15,8 @@ namespace LibraryManagementSystemAPI {
         public static async Task Main(string[] args) {
             var builder = WebApplication.CreateBuilder(args);
 
+            var cs = builder.Configuration.GetConnectionString("DefaultConnection");
+
             //register DB
             builder.Services.AddDbContext<LibraryDbContext>(options =>
                 options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"))
@@ -80,16 +82,17 @@ namespace LibraryManagementSystemAPI {
                 app.UseSwaggerUI();
             }
 
-            //app.UseHttpsRedirection();
-
+            app.UseHttpsRedirection();
             app.UseAuthorization();
 
 
             app.MapControllers();
 
+            app.Logger.LogInformation("DB Connection: {Connection}", cs);
+
             using (var scope = app.Services.CreateScope()) {
                 var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
-                await SeedRoles(roleManager);
+                //await SeedRoles(roleManager);
             }
 
             app.Run();
