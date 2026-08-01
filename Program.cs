@@ -27,10 +27,10 @@ namespace LibraryManagementSystemAPI {
                 )
             );
 
-            //register ID
+            //register ID services
             builder.Services.AddIdentity<IdentityUser, IdentityRole>().AddEntityFrameworkStores<LibraryDbContext>();
 
-            //Add auth
+            //Add auth services
             builder.Services.AddAuthentication(options => {
                 options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
                 options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -72,7 +72,7 @@ namespace LibraryManagementSystemAPI {
                 });
             });
 
-
+            //lowercase links
             builder.Services.AddRouting(options => {
                 options.LowercaseUrls = true;
             });
@@ -86,10 +86,10 @@ namespace LibraryManagementSystemAPI {
                 app.UseSwagger();
                 app.UseSwaggerUI();
             }
-
             app.UseHttpsRedirection();
-            app.UseAuthorization();
 
+            app.UseAuthentication();
+            app.UseAuthorization();
 
             app.MapControllers();
 
@@ -113,7 +113,7 @@ namespace LibraryManagementSystemAPI {
                 if (!await roleManager.RoleExistsAsync("User")) {
                     var result = await roleManager.CreateAsync(new IdentityRole("User"));
                     if (!result.Succeeded) {
-                        app.Logger.LogError("Failed to create 'Admin' role: {Errors}",
+                        app.Logger.LogError("Failed to create 'User' role: {Errors}",
                             string.Join(", ", result.Errors.Select(e => e.Description)));
                     }
                 }
